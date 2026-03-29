@@ -1,0 +1,1028 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  Users, BookOpen, FileText, BarChart2, Settings, LayoutDashboard, 
+  Plus, Edit, Trash2, Search, Download, CheckCircle, XCircle, AlertCircle, ChevronLeft, ChevronRight
+} from 'lucide-react';
+
+// --- CONSTANTS & CONFIG ---
+const SURAT_QURAN = [
+  "Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa'", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Taubah", "Yunus",
+  "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra'", "Al-Kahf", "Maryam", "Taha",
+  "Al-Anbiya'", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Asy-Syu'ara'", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum",
+  "Luqman", "As-Sajdah", "Al-Ahzab", "Saba'", "Fatir", "Yasin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir",
+  "Fussilat", "Asy-Syura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jasiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf",
+  "Az-Zariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadilah", "Al-Hasyr", "Al-Mumtahanah",
+  "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Tagabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij",
+  "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddassir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba'", "An-Nazi'at", "'Abasa",
+  "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Insyiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Gasyiyah", "Al-Fajr", "Al-Balad",
+  "Asy-Syams", "Al-Lail", "Ad-Duha", "Asy-Syarh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat",
+  "Al-Qari'ah", "At-Takasur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraisy", "Al-Ma'un", "Al-Kausar", "Al-Kafirun", "An-Nasr",
+  "Al-Lahab", "Al-Ikhlas", "Al-Falaq", "An-Nas"
+];
+
+const THEMES = [
+  { id: 'emerald', name: 'Hijau Islami (Emerald)', primary: '#059669', secondary: '#10b981', bg: '#ecfdf5', text: '#064e3b' },
+  { id: 'blue', name: 'Biru Samudra (Blue)', primary: '#2563eb', secondary: '#3b82f6', bg: '#eff6ff', text: '#1e3a8a' },
+  { id: 'indigo', name: 'Ungu Elegan (Indigo)', primary: '#4f46e5', secondary: '#6366f1', bg: '#eef2ff', text: '#312e81' },
+  { id: 'rose', name: 'Merah Delima (Rose)', primary: '#e11d48', secondary: '#f43f5e', bg: '#fff1f2', text: '#881337' },
+  { id: 'amber', name: 'Kuning Senja (Amber)', primary: '#d97706', secondary: '#f59e0b', bg: '#fffbeb', text: '#78350f' },
+  { id: 'slate', name: 'Abu Minimalis (Slate)', primary: '#475569', secondary: '#64748b', bg: '#f8fafc', text: '#0f172a' },
+];
+
+const KELAS = ['7', '8', '9', '10', '11', '12'];
+const HALAQAH = ['Abu Bakar', 'Umar', 'Utsman', 'Ali', 'Zaid'];
+
+// --- HELPER FUNCTIONS ---
+// 15 baris = 1 halaman, 20 halaman = 1 juz (300 baris = 1 juz)
+const calculateHafalan = (totalLines) => {
+  const totalPages = Math.floor(totalLines / 15);
+  const juz = Math.floor(totalPages / 20);
+  const pages = totalPages % 20;
+  const lines = totalLines % 15;
+  return { juz, pages, lines, string: `${juz} Juz, ${pages} Halaman` };
+};
+
+const generateId = () => Math.random().toString(36).substr(2, 9);
+
+// --- DUMMY DATA GENERATORS ---
+const generateDummyData = () => {
+  const ustadzList = [
+    { id: 'u1', nama: 'Ust. Ahmad Zainuddin, Lc', gender: 'Laki-laki', wa: '081234567890', asal: 'Gontor' },
+    { id: 'u2', nama: 'Ust. Budi Santoso, M.Ag', gender: 'Laki-laki', wa: '081234567891', asal: 'Langitan' },
+    { id: 'u3', nama: 'Ust. Hasan Basri, Al-Hafidz', gender: 'Laki-laki', wa: '081234567892', asal: 'Krapyak' },
+    { id: 'u4', nama: 'Usth. Siti Aisyah, Al-Hafidzah', gender: 'Perempuan', wa: '081234567893', asal: 'Lirboyo' },
+    { id: 'u5', nama: 'Usth. Fatimah Az-Zahra', gender: 'Perempuan', wa: '081234567894', asal: 'Sidogiri' },
+  ];
+
+  const firstNames = ['Muhammad', 'Ahmad', 'Abdullah', 'Aisyah', 'Fatima', 'Khadijah', 'Ali', 'Umar', 'Usman', 'Zaid', 'Nisa', 'Zahra', 'Ibrahim', 'Ismail', 'Yusuf'];
+  const lastNames = ['Saputra', 'Wijaya', 'Pratama', 'Hidayat', 'Rahman', 'Fauzan', 'Putri', 'Sari', 'Lestari', 'Nugroho'];
+  
+  const santriList = Array.from({ length: 50 }).map((_, i) => {
+    const gender = Math.random() > 0.5 ? 'Laki-laki' : 'Perempuan';
+    const isLaki = gender === 'Laki-laki';
+    const fName = isLaki ? firstNames[Math.floor(Math.random() * 3) + 6] : firstNames[Math.floor(Math.random() * 3) + 3];
+    const lName = lastNames[Math.floor(Math.random() * lastNames.length)];
+    const ustadz = ustadzList[Math.floor(Math.random() * ustadzList.length)];
+    
+    return {
+      id: `s${i+1}`,
+      no: i + 1,
+      nama: `${fName} ${lName}`,
+      gender,
+      kelas: KELAS[Math.floor(Math.random() * KELAS.length)],
+      halaqah: HALAQAH[Math.floor(Math.random() * HALAQAH.length)],
+      nisn: `00${Math.floor(10000000 + Math.random() * 90000000)}`,
+      ustadzId: ustadz.id,
+      ustadzNama: ustadz.nama,
+      orangtua: `Bpk/Ibu ${lName}`,
+      waOrangtua: `0852${Math.floor(10000000 + Math.random() * 90000000)}`,
+      // Base memorization: varying from 1 juz (300 lines) to 25 juz (7500 lines)
+      baseLines: Math.floor(Math.random() * 7200) + 300 
+    };
+  });
+
+  // Generate Setoran Data (Past 60 days)
+  const setoranList = [];
+  const today = new Date();
+  
+  santriList.forEach(santri => {
+    // Generate daily activity for the last 60 days
+    for (let d = 60; d >= 0; d--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - d);
+      const dateStr = date.toISOString().split('T')[0];
+      
+      // 80% attendance chance
+      const isPresent = Math.random() > 0.2;
+      const kehadiran = isPresent ? 'Hadir' : (Math.random() > 0.5 ? 'Izin' : 'Sakit');
+      
+      if (isPresent) {
+        // Generate Sabaq, Sabqi, Manzil
+        ['Sabaq', 'Sabqi', 'Manzil'].forEach(jenis => {
+          // 70% chance to do each type of setoran if present
+          if (Math.random() > 0.3) {
+            const lines = jenis === 'Sabaq' ? Math.floor(Math.random() * 15) + 1 : Math.floor(Math.random() * 30) + 15;
+            const nilai = 100 - (Math.floor(Math.random() * 4) * 5); // 100, 95, 90, 85...
+            setoranList.push({
+              id: generateId(),
+              tanggal: dateStr,
+              santriId: santri.id,
+              ustadzId: santri.ustadzId,
+              jenis,
+              juz: Math.floor(Math.random() * 30) + 1,
+              surat: SURAT_QURAN[Math.floor(Math.random() * SURAT_QURAN.length)],
+              ayatMulai: Math.floor(Math.random() * 10) + 1,
+              ayatSelesai: Math.floor(Math.random() * 20) + 11,
+              baris: lines,
+              kehadiran: 'Hadir',
+              nilai,
+              catatan: nilai < 90 ? 'Perlu perbaikan makhroj' : 'Lancar'
+            });
+          }
+        });
+      } else {
+        setoranList.push({
+          id: generateId(),
+          tanggal: dateStr,
+          santriId: santri.id,
+          ustadzId: santri.ustadzId,
+          jenis: 'Absen',
+          baris: 0,
+          kehadiran,
+          nilai: 0
+        });
+      }
+    }
+  });
+
+  return { ustadzList, santriList, setoranList };
+};
+
+// --- MAIN APP COMPONENT ---
+export default function App() {
+  const [activeMenu, setActiveMenu] = useState('dashboard');
+  const [themeId, setThemeId] = useState('emerald');
+  const [pesantrenName, setPesantrenName] = useState('Pesantren Darul Ilmi');
+  
+  const [data, setData] = useState({ ustadzList: [], santriList: [], setoranList: [] });
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    // Simulate data loading
+    const dummy = generateDummyData();
+    setData(dummy);
+    setIsLoaded(true);
+  }, []);
+
+  const theme = THEMES.find(t => t.id === themeId) || THEMES[0];
+
+  const menuItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'santri', label: 'Data Santri', icon: Users },
+    { id: 'ustadz', label: 'Data Ustadz', icon: BookOpen },
+    { id: 'input', label: 'Input Setoran', icon: Plus },
+    { id: 'laporan', label: 'Laporan Bulanan', icon: FileText },
+    { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
+  ];
+
+  if (!isLoaded) return <div className="flex h-screen items-center justify-center bg-gray-50 text-xl text-gray-600">Memuat Sistem Tahfidz...</div>;
+
+  return (
+    <div className="flex h-screen bg-gray-50 overflow-hidden" style={{ fontFamily: 'system-ui, sans-serif' }}>
+      {/* SIDEBAR */}
+      <div className="w-64 flex-shrink-0 text-white flex flex-col transition-colors duration-300" style={{ backgroundColor: theme.primary }}>
+        <div className="p-6 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl font-bold" style={{ color: theme.primary }}>DI</div>
+          <div>
+            <h1 className="font-bold text-lg leading-tight">{pesantrenName}</h1>
+            <p className="text-xs opacity-80">Sistem Tahfidz Terpadu</p>
+          </div>
+        </div>
+        <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
+          {menuItems.map(item => {
+            const Icon = item.icon;
+            const isActive = activeMenu === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveMenu(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                  isActive ? 'bg-white shadow-lg' : 'hover:bg-white/10'
+                }`}
+                style={{ color: isActive ? theme.primary : 'white' }}
+              >
+                <Icon size={20} />
+                <span className="font-medium">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="p-4 text-xs text-center opacity-60">
+          &copy; 2026 {pesantrenName}
+        </div>
+      </div>
+
+      {/* MAIN CONTENT */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        {/* TOPBAR */}
+        <header className="h-16 bg-white border-b flex items-center justify-between px-8 flex-shrink-0">
+          <h2 className="text-xl font-bold text-gray-800 capitalize">{menuItems.find(m => m.id === activeMenu)?.label}</h2>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-500">{new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center border" style={{ borderColor: theme.primary }}>
+              <Users size={16} style={{ color: theme.primary }}/>
+            </div>
+          </div>
+        </header>
+
+        {/* CONTENT AREA */}
+        <main className="flex-1 overflow-y-auto p-8 bg-gray-50/50">
+          {activeMenu === 'dashboard' && <Dashboard data={data} theme={theme} />}
+          {activeMenu === 'santri' && <DataSantri data={data} setData={setData} theme={theme} />}
+          {activeMenu === 'ustadz' && <DataUstadz data={data} setData={setData} theme={theme} />}
+          {activeMenu === 'input' && <InputSetoran data={data} setData={setData} theme={theme} />}
+          {activeMenu === 'laporan' && <LaporanBulanan data={data} theme={theme} />}
+          {activeMenu === 'pengaturan' && <Pengaturan themeId={themeId} setThemeId={setThemeId} pesantrenName={pesantrenName} setPesantrenName={setPesantrenName} theme={theme} />}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// --- SUB-COMPONENTS ---
+
+function Dashboard({ data, theme }) {
+  const { santriList, ustadzList, setoranList } = data;
+
+  // Calculate Aggregates
+  const totalSantri = santriList.length;
+  const totalUstadz = ustadzList.length;
+  const totalHalaqah = new Set(santriList.map(s => s.halaqah)).size;
+  const totalBarisAllTime = santriList.reduce((acc, s) => acc + s.baseLines, 0) + 
+                            setoranList.filter(s => s.jenis === 'Sabaq').reduce((acc, s) => acc + s.baris, 0);
+
+  // Calculate Real-time Rankings
+  const santriStats = useMemo(() => {
+    return santriList.map(santri => {
+      const sabaqSetoran = setoranList.filter(s => s.santriId === santri.id && s.jenis === 'Sabaq');
+      const linesFromSabaq = sabaqSetoran.reduce((acc, curr) => acc + curr.baris, 0);
+      const totalLines = santri.baseLines + linesFromSabaq;
+      return {
+        ...santri,
+        totalLines,
+        hafalan: calculateHafalan(totalLines)
+      };
+    }).sort((a, b) => b.totalLines - a.totalLines);
+  }, [santriList, setoranList]);
+
+  const top10Best = santriStats.slice(0, 10);
+  const top10NeedsAttention = [...santriStats].sort((a, b) => a.totalLines - b.totalLines).slice(0, 10);
+
+  // Chart Data Preparation
+  const juzDistribution = [0,0,0,0,0]; // 0-1, 2-5, 5-10, 10-20, 20-30
+  santriStats.forEach(s => {
+    if (s.hafalan.juz <= 1) juzDistribution[0]++;
+    else if (s.hafalan.juz <= 5) juzDistribution[1]++;
+    else if (s.hafalan.juz <= 10) juzDistribution[2]++;
+    else if (s.hafalan.juz <= 20) juzDistribution[3]++;
+    else juzDistribution[4]++;
+  });
+
+  // Basic styling for stat cards
+  const statCards = [
+    { title: 'Total Santri', value: totalSantri, icon: Users, color: 'bg-blue-500' },
+    { title: 'Total Ustadz', value: totalUstadz, icon: BookOpen, color: 'bg-emerald-500' },
+    { title: 'Kelas Halaqah', value: totalHalaqah, icon: LayoutDashboard, color: 'bg-amber-500' },
+    { title: 'Total Hafalan (Juz)', value: Math.floor(totalBarisAllTime / 300), icon: BarChart2, color: 'bg-purple-500' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Top 4 Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {statCards.map((card, i) => {
+          const Icon = card.icon;
+          return (
+            <div key={i} className={`${card.color} text-white rounded-2xl p-6 shadow-lg flex items-center justify-between transform hover:scale-105 transition-transform`}>
+              <div>
+                <p className="text-white/80 text-sm font-medium mb-1">{card.title}</p>
+                <h3 className="text-3xl font-bold">{card.value}</h3>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+                <Icon size={24} className="text-white" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Rankings */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+              <CheckCircle className="text-emerald-500" /> Top 10 Santri Terbaik
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-gray-500">
+                    <th className="pb-2">Rank</th>
+                    <th className="pb-2">Nama Santri</th>
+                    <th className="pb-2">Kelas</th>
+                    <th className="pb-2 text-right">Pencapaian</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {top10Best.map((s, i) => (
+                    <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50">
+                      <td className="py-3 font-bold text-gray-400">#{i + 1}</td>
+                      <td className="py-3 font-medium text-gray-800">{s.nama}</td>
+                      <td className="py-3 text-gray-600">{s.kelas}</td>
+                      <td className="py-3 text-right">
+                        <span className="bg-emerald-100 text-emerald-800 py-1 px-3 rounded-full font-semibold text-xs">
+                          {s.hafalan.string}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+              <AlertCircle className="text-rose-500" /> Top 10 Butuh Perhatian
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-gray-500">
+                    <th className="pb-2">Rank</th>
+                    <th className="pb-2">Nama Santri</th>
+                    <th className="pb-2">Kelas</th>
+                    <th className="pb-2 text-right">Pencapaian</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {top10NeedsAttention.map((s, i) => (
+                    <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50">
+                      <td className="py-3 font-bold text-gray-400">#{santriStats.length - i}</td>
+                      <td className="py-3 font-medium text-gray-800">{s.nama}</td>
+                      <td className="py-3 text-gray-600">{s.kelas}</td>
+                      <td className="py-3 text-right">
+                        <span className="bg-rose-100 text-rose-800 py-1 px-3 rounded-full font-semibold text-xs">
+                          {s.hafalan.string}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Charts Panel */}
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Distribusi Hafalan Santri</h3>
+            <div className="space-y-4">
+              {[
+                { label: '0-1 Juz', count: juzDistribution[0], color: 'bg-rose-500' },
+                { label: '2-5 Juz', count: juzDistribution[1], color: 'bg-amber-500' },
+                { label: '5-10 Juz', count: juzDistribution[2], color: 'bg-blue-500' },
+                { label: '10-20 Juz', count: juzDistribution[3], color: 'bg-indigo-500' },
+                { label: '20-30 Juz', count: juzDistribution[4], color: 'bg-emerald-500' },
+              ].map((item, i) => (
+                <div key={i}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="font-medium text-gray-700">{item.label}</span>
+                    <span className="text-gray-500">{item.count} Santri</span>
+                  </div>
+                  <div className="w-full bg-gray-100 rounded-full h-2">
+                    <div className={`${item.color} h-2 rounded-full`} style={{ width: `${(item.count / totalSantri) * 100}%` }}></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Target Pencapaian Pesantren</h3>
+            <div className="relative w-40 h-40 mx-auto mb-4">
+               {/* Simple CSS Pie Chart simulation */}
+               <div className="w-full h-full rounded-full" style={{ 
+                  background: `conic-gradient(${theme.primary} ${Math.min((totalBarisAllTime / (totalSantri * 9000)) * 100, 100)}%, #f3f4f6 0)` 
+               }}></div>
+               <div className="absolute inset-0 m-4 bg-white rounded-full flex flex-col items-center justify-center shadow-inner">
+                  <span className="text-2xl font-bold" style={{ color: theme.primary }}>
+                    {Math.min(((totalBarisAllTime / (totalSantri * 9000)) * 100)).toFixed(1)}%
+                  </span>
+                  <span className="text-[10px] text-gray-500">Total Progress</span>
+               </div>
+            </div>
+            <p className="text-sm text-gray-600">Prosentase pencapaian hafalan seluruh santri menuju target 30 Juz.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DataSantri({ data, setData, theme }) {
+  const [filterKelas, setFilterKelas] = useState('Semua');
+  const [search, setSearch] = useState('');
+
+  const filtered = data.santriList.filter(s => {
+    const matchKelas = filterKelas === 'Semua' || s.kelas === filterKelas;
+    const matchSearch = s.nama.toLowerCase().includes(search.toLowerCase()) || s.nisn.includes(search);
+    return matchKelas && matchSearch;
+  });
+
+  const handleDelete = (id) => {
+    if(confirm('Hapus santri ini?')) {
+      setData({...data, santriList: data.santriList.filter(s => s.id !== id)});
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col h-full">
+      <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Cari nama / NISN..." 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 pr-4 py-2 border rounded-xl focus:outline-none focus:ring-2"
+              style={{ focusRing: theme.primary }}
+            />
+          </div>
+          <select 
+            value={filterKelas} 
+            onChange={(e) => setFilterKelas(e.target.value)}
+            className="px-4 py-2 border rounded-xl focus:outline-none"
+          >
+            <option value="Semua">Semua Kelas</option>
+            {KELAS.map(k => <option key={k} value={k}>Kelas {k}</option>)}
+          </select>
+        </div>
+        <button 
+          className="flex items-center gap-2 px-4 py-2 text-white rounded-xl font-medium shadow-md hover:opacity-90 transition"
+          style={{ backgroundColor: theme.primary }}
+        >
+          <Plus size={18} /> Tambah Santri
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-auto border rounded-xl">
+        <table className="w-full text-sm text-left">
+          <thead className="bg-gray-50 text-gray-600 sticky top-0">
+            <tr>
+              <th className="p-4 font-semibold">No</th>
+              <th className="p-4 font-semibold">Nama Santri</th>
+              <th className="p-4 font-semibold">NISN</th>
+              <th className="p-4 font-semibold">L/P</th>
+              <th className="p-4 font-semibold">Kelas</th>
+              <th className="p-4 font-semibold">Halaqah</th>
+              <th className="p-4 font-semibold">Pengampu</th>
+              <th className="p-4 font-semibold">WA Ortu</th>
+              <th className="p-4 font-semibold text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {filtered.map((s, i) => (
+              <tr key={s.id} className="hover:bg-gray-50/50">
+                <td className="p-4">{i + 1}</td>
+                <td className="p-4 font-medium text-gray-800">{s.nama}</td>
+                <td className="p-4 text-gray-500">{s.nisn}</td>
+                <td className="p-4">{s.gender === 'Laki-laki' ? 'L' : 'P'}</td>
+                <td className="p-4"><span className="bg-gray-100 px-2 py-1 rounded text-xs font-bold">{s.kelas}</span></td>
+                <td className="p-4 text-gray-600">{s.halaqah}</td>
+                <td className="p-4 text-gray-600">{s.ustadzNama}</td>
+                <td className="p-4 text-gray-500">{s.waOrangtua}</td>
+                <td className="p-4 text-center space-x-2">
+                  <button className="text-blue-500 hover:text-blue-700 p-1" title="Edit"><Edit size={16}/></button>
+                  <button onClick={() => handleDelete(s.id)} className="text-red-500 hover:text-red-700 p-1" title="Hapus"><Trash2 size={16}/></button>
+                </td>
+              </tr>
+            ))}
+            {filtered.length === 0 && (
+              <tr><td colSpan="9" className="p-8 text-center text-gray-500">Data santri tidak ditemukan</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function DataUstadz({ data, setData, theme }) {
+  const handleDelete = (id) => {
+    if(confirm('Hapus Ustadz ini?')) {
+      setData({...data, ustadzList: data.ustadzList.filter(u => u.id !== id)});
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div className="flex justify-between mb-6">
+        <h3 className="text-lg font-bold text-gray-800">Daftar Ustadz Pengampu</h3>
+        <button 
+          className="flex items-center gap-2 px-4 py-2 text-white rounded-xl font-medium shadow-md hover:opacity-90 transition"
+          style={{ backgroundColor: theme.primary }}
+        >
+          <Plus size={18} /> Tambah Ustadz
+        </button>
+      </div>
+
+      <div className="overflow-x-auto border rounded-xl">
+        <table className="w-full text-sm text-left">
+          <thead className="bg-gray-50 text-gray-600">
+            <tr>
+              <th className="p-4 font-semibold">No</th>
+              <th className="p-4 font-semibold">Nama Ustadz</th>
+              <th className="p-4 font-semibold">Gender</th>
+              <th className="p-4 font-semibold">No WA</th>
+              <th className="p-4 font-semibold">Asal Pesantren</th>
+              <th className="p-4 font-semibold text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {data.ustadzList.map((u, i) => (
+              <tr key={u.id} className="hover:bg-gray-50/50">
+                <td className="p-4">{i + 1}</td>
+                <td className="p-4 font-medium text-gray-800">{u.nama}</td>
+                <td className="p-4">{u.gender}</td>
+                <td className="p-4 text-gray-500">{u.wa}</td>
+                <td className="p-4 text-gray-600">{u.asal}</td>
+                <td className="p-4 text-center space-x-2">
+                  <button className="text-blue-500 hover:text-blue-700 p-1" title="Edit"><Edit size={16}/></button>
+                  <button onClick={() => handleDelete(u.id)} className="text-red-500 hover:text-red-700 p-1" title="Hapus"><Trash2 size={16}/></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function InputSetoran({ data, setData, theme }) {
+  const [filterKelas, setFilterKelas] = useState('Semua');
+  const [filterUstadz, setFilterUstadz] = useState('Semua');
+  const [selectedSantri, setSelectedSantri] = useState('');
+  
+  // Form State
+  const [form, setForm] = useState({
+    jenis: 'Sabaq',
+    kehadiran: 'Hadir',
+    juz: 1,
+    surat: 'Al-Baqarah',
+    ayatMulai: 1,
+    ayatSelesai: 10,
+    baris: 15,
+    nilai: 100,
+    catatan: ''
+  });
+
+  const filteredSantri = data.santriList.filter(s => {
+    return (filterKelas === 'Semua' || s.kelas === filterKelas) &&
+           (filterUstadz === 'Semua' || s.ustadzId === filterUstadz);
+  });
+
+  const handleKurangiNilai = () => {
+    setForm(p => ({ ...p, nilai: Math.max(0, p.nilai - 5) }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!selectedSantri) return alert('Pilih santri terlebih dahulu!');
+    
+    const santriObj = data.santriList.find(s => s.id === selectedSantri);
+    const newRecord = {
+      id: generateId(),
+      tanggal: new Date().toISOString().split('T')[0],
+      santriId: selectedSantri,
+      ustadzId: santriObj.ustadzId,
+      ...form,
+      baris: parseInt(form.baris)
+    };
+
+    setData({
+      ...data,
+      setoranList: [newRecord, ...data.setoranList]
+    });
+    
+    alert('Data setoran berhasil disimpan!');
+    // Reset partial
+    setForm(p => ({ ...p, nilai: 100, catatan: '' }));
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Kolom Pemilihan Santri */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 col-span-1">
+        <h3 className="text-lg font-bold text-gray-800 mb-4">Pilih Santri</h3>
+        <div className="space-y-4 mb-4">
+          <select 
+            value={filterKelas} onChange={e => setFilterKelas(e.target.value)}
+            className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:outline-none focus:ring-1"
+          >
+            <option value="Semua">Semua Kelas</option>
+            {KELAS.map(k => <option key={k} value={k}>Kelas {k}</option>)}
+          </select>
+          <select 
+            value={filterUstadz} onChange={e => setFilterUstadz(e.target.value)}
+            className="w-full px-3 py-2 border rounded-lg text-sm bg-gray-50 focus:outline-none focus:ring-1"
+          >
+            <option value="Semua">Semua Ustadz</option>
+            {data.ustadzList.map(u => <option key={u.id} value={u.id}>{u.nama}</option>)}
+          </select>
+        </div>
+        <div className="border rounded-xl overflow-hidden h-[400px] overflow-y-auto">
+          {filteredSantri.map(s => (
+            <div 
+              key={s.id} 
+              onClick={() => setSelectedSantri(s.id)}
+              className={`p-3 border-b cursor-pointer transition-colors ${selectedSantri === s.id ? 'bg-opacity-10 border-l-4' : 'hover:bg-gray-50 border-l-4 border-transparent'}`}
+              style={{ backgroundColor: selectedSantri === s.id ? theme.bg : '', borderLeftColor: selectedSantri === s.id ? theme.primary : 'transparent' }}
+            >
+              <div className="font-semibold text-sm">{s.nama}</div>
+              <div className="text-xs text-gray-500">Kelas {s.kelas} • {s.halaqah}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Kolom Form Input */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 col-span-1 lg:col-span-2">
+        <h3 className="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Formulir Setoran Tahfidz</h3>
+        
+        {!selectedSantri ? (
+          <div className="h-64 flex flex-col items-center justify-center text-gray-400">
+            <BookOpen size={48} className="mb-2 opacity-50" />
+            <p>Pilih santri dari daftar di samping untuk memulai input</p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: theme.bg }}>
+               <Users className="text-gray-500" size={20} />
+               <div>
+                  <div className="font-bold text-gray-800">{data.santriList.find(s=>s.id === selectedSantri)?.nama}</div>
+                  <div className="text-xs text-gray-500">Input setoran untuk hari ini</div>
+               </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Jenis Setoran</label>
+                <div className="flex gap-2">
+                  {['Sabaq', 'Sabqi', 'Manzil'].map(j => (
+                    <button
+                      key={j} type="button"
+                      onClick={() => setForm({...form, jenis: j})}
+                      className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${form.jenis === j ? 'text-white border-transparent' : 'bg-white text-gray-600'}`}
+                      style={form.jenis === j ? { backgroundColor: theme.primary } : {}}
+                    >
+                      {j}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-gray-400 mt-1">
+                  * Sabaq: Hafalan baru | Sabqi: Ulangan dekat | Manzil: Ulangan jauh
+                </p>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Kehadiran</label>
+                <select 
+                  value={form.kehadiran} onChange={e => setForm({...form, kehadiran: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg focus:outline-none"
+                >
+                  {['Hadir', 'Izin', 'Terlambat', 'Alpha', 'Sakit'].map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {form.kehadiran === 'Hadir' || form.kehadiran === 'Terlambat' ? (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-xl border">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">Juz</label>
+                    <input type="number" min="1" max="30" value={form.juz} onChange={e => setForm({...form, juz: e.target.value})} className="w-full px-3 py-2 border rounded-lg" required />
+                  </div>
+                  <div className="col-span-2 md:col-span-3">
+                    <label className="block text-xs font-medium text-gray-500 mb-1">Nama Surat</label>
+                    <select value={form.surat} onChange={e => setForm({...form, surat: e.target.value})} className="w-full px-3 py-2 border rounded-lg">
+                      {SURAT_QURAN.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">Ayat Mulai</label>
+                    <input type="number" min="1" value={form.ayatMulai} onChange={e => setForm({...form, ayatMulai: e.target.value})} className="w-full px-3 py-2 border rounded-lg" required />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 mb-1">Ayat Selesai</label>
+                    <input type="number" min="1" value={form.ayatSelesai} onChange={e => setForm({...form, ayatSelesai: e.target.value})} className="w-full px-3 py-2 border rounded-lg" required />
+                  </div>
+                  <div className="col-span-2 md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-500 mb-1">Jumlah Baris</label>
+                    <input type="number" min="1" value={form.baris} onChange={e => setForm({...form, baris: e.target.value})} className="w-full px-3 py-2 border rounded-lg" required />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nilai Kelancaran (Maks 100)</label>
+                    <div className="flex items-center gap-3">
+                      <div className="text-3xl font-bold" style={{ color: theme.primary }}>{form.nilai}</div>
+                      <button 
+                        type="button" 
+                        onClick={handleKurangiNilai}
+                        className="bg-rose-100 text-rose-600 px-3 py-1 rounded-lg font-bold hover:bg-rose-200"
+                      >
+                        -5 Kesalahan
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Catatan Ustadz</label>
+                    <textarea 
+                      value={form.catatan} onChange={e => setForm({...form, catatan: e.target.value})}
+                      className="w-full px-3 py-2 border rounded-lg focus:outline-none h-20"
+                      placeholder="Misal: Makhroj huruf Dlod perlu diperbaiki..."
+                    ></textarea>
+                  </div>
+                </div>
+              </>
+            ) : null}
+
+            <div className="flex justify-end pt-4 border-t">
+              <button 
+                type="submit" 
+                className="px-6 py-2 text-white rounded-xl font-bold shadow-md hover:opacity-90 transition"
+                style={{ backgroundColor: theme.primary }}
+              >
+                Simpan Setoran
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LaporanBulanan({ data, theme }) {
+  const [selectedSantri, setSelectedSantri] = useState(data.santriList[0]?.id || '');
+  const [filterBulan, setFilterBulan] = useState(new Date().getMonth());
+  
+  const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  if (!selectedSantri) return <div>Pilih santri...</div>;
+
+  const santri = data.santriList.find(s => s.id === selectedSantri);
+  
+  // Analitik Data Bulanan
+  const year = new Date().getFullYear();
+  const currentMonthRecs = data.setoranList.filter(s => {
+    const d = new Date(s.tanggal);
+    return s.santriId === selectedSantri && d.getMonth() === filterBulan && d.getFullYear() === year;
+  });
+
+  const prevMonthRecs = data.setoranList.filter(s => {
+    const d = new Date(s.tanggal);
+    return s.santriId === selectedSantri && d.getMonth() === (filterBulan - 1 < 0 ? 11 : filterBulan - 1);
+  });
+
+  const getStats = (recs) => {
+    const hadir = recs.filter(r => r.kehadiran === 'Hadir').length;
+    const absen = recs.filter(r => r.kehadiran !== 'Hadir' && r.kehadiran !== 'Absen').length; // Simplify
+    const sabaqLines = recs.filter(r => r.jenis === 'Sabaq').reduce((a, b) => a + b.baris, 0);
+    const avgNilai = recs.filter(r => r.kehadiran === 'Hadir').reduce((a, b) => a + b.nilai, 0) / (hadir || 1);
+    
+    // Surat unik dihafal bulan ini
+    const suratSet = new Set(recs.filter(r => r.jenis === 'Sabaq').map(r => r.surat));
+    
+    return { hadir, absen, sabaqLines, avgNilai: avgNilai.toFixed(1), hafalanBaru: calculateHafalan(sabaqLines), surat: Array.from(suratSet) };
+  };
+
+  const currentStats = getStats(currentMonthRecs);
+  const prevStats = getStats(prevMonthRecs);
+
+  // Pencapaian Global Santri
+  const allSabaq = data.setoranList.filter(s => s.santriId === selectedSantri && s.jenis === 'Sabaq');
+  const totalBarisGlobal = santri.baseLines + allSabaq.reduce((a, b) => a + b.baris, 0);
+  const totalHafalanGlobal = calculateHafalan(totalBarisGlobal);
+  const percentProgress = ((totalBarisGlobal / 9000) * 100).toFixed(1);
+
+  // Buat array 1-31 hari untuk tabel
+  const daysInMonth = new Date(year, filterBulan + 1, 0).getDate();
+  const calendarData = Array.from({ length: daysInMonth }).map((_, i) => {
+    const dateStr = `${year}-${String(filterBulan + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
+    const recsToday = currentMonthRecs.filter(r => r.tanggal === dateStr);
+    return {
+      tgl: i + 1,
+      sabaq: recsToday.find(r => r.jenis === 'Sabaq') || null,
+      sabqi: recsToday.find(r => r.jenis === 'Sabqi') || null,
+      manzil: recsToday.find(r => r.jenis === 'Manzil') || null,
+      absen: recsToday.find(r => r.jenis === 'Absen') || null
+    };
+  });
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Kontrol & Filter */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap gap-4 items-center justify-between">
+        <div className="flex items-center gap-4 flex-1 min-w-[300px]">
+          <select 
+            value={selectedSantri} onChange={e => setSelectedSantri(e.target.value)}
+            className="px-4 py-2 border rounded-xl flex-1 bg-gray-50 focus:outline-none"
+          >
+            {data.santriList.map(s => <option key={s.id} value={s.id}>{s.nama} - Kelas {s.kelas}</option>)}
+          </select>
+          <select 
+            value={filterBulan} onChange={e => setFilterBulan(parseInt(e.target.value))}
+            className="px-4 py-2 border rounded-xl bg-gray-50 focus:outline-none"
+          >
+            {months.map((m, i) => <option key={i} value={i}>{m}</option>)}
+          </select>
+        </div>
+        <button 
+          onClick={() => window.print()}
+          className="flex items-center gap-2 px-6 py-2 bg-gray-800 text-white rounded-xl font-medium shadow-md hover:bg-gray-700 transition"
+        >
+          <Download size={18} /> Download PDF / Cetak
+        </button>
+      </div>
+
+      {/* Rangkuman Header */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div className="flex flex-col md:flex-row gap-8 items-center border-b pb-8">
+           <div className="flex-1 text-center md:text-left">
+              <h2 className="text-3xl font-bold text-gray-800">{santri.nama}</h2>
+              <p className="text-gray-500 mt-1">NISN: {santri.nisn} | Kelas {santri.kelas} | Halaqah {santri.halaqah}</p>
+              <p className="text-gray-500">Ustadz Pengampu: {santri.ustadzNama}</p>
+           </div>
+           <div className="w-48 text-center">
+              <div className="text-5xl font-black mb-2" style={{ color: theme.primary }}>{percentProgress}%</div>
+              <div className="text-sm text-gray-500 font-medium uppercase tracking-wider">Progress ke 30 Juz</div>
+              <div className="w-full bg-gray-200 rounded-full h-3 mt-3 overflow-hidden">
+                <div className="h-full" style={{ width: `${percentProgress}%`, backgroundColor: theme.primary }}></div>
+              </div>
+           </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-8">
+          <div>
+            <p className="text-sm text-gray-500 mb-1">Total Hafalan Saat Ini</p>
+            <p className="text-xl font-bold text-gray-800">{totalHafalanGlobal.string}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500 mb-1">Hafalan Baru Bulan Ini</p>
+            <p className="text-xl font-bold text-gray-800">{currentStats.hafalanBaru.string}</p>
+            <p className={`text-xs ${currentStats.sabaqLines >= prevStats.sabaqLines ? 'text-emerald-500' : 'text-rose-500'}`}>
+              vs Bln Lalu: {prevStats.hafalanBaru.string}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500 mb-1">Rata-rata Nilai Kelancaran</p>
+            <p className="text-xl font-bold text-gray-800">{currentStats.avgNilai}</p>
+            <p className="text-xs text-gray-500">Bln Lalu: {prevStats.avgNilai}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500 mb-1">Kehadiran Setoran</p>
+            <p className="text-xl font-bold text-gray-800">{currentStats.hadir} Hari Hadir</p>
+            <p className="text-xs text-rose-500">{currentStats.absen} Hari Tidak Hadir</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Surat dihafal bulan ini */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h3 className="font-bold text-gray-800 mb-3 border-b pb-2">Surat yang disetorkan (Sabaq) bulan ini:</h3>
+        <div className="flex flex-wrap gap-2">
+          {currentStats.surat.length > 0 ? currentStats.surat.map((s, i) => (
+            <span key={i} className="px-3 py-1 bg-gray-100 rounded-lg text-sm font-medium text-gray-700 border">{s}</span>
+          )) : <span className="text-sm text-gray-500 italic">Belum ada hafalan surat baru bulan ini.</span>}
+        </div>
+      </div>
+
+      {/* Tabel Rincian Harian */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 overflow-hidden">
+        <h3 className="font-bold text-gray-800 mb-4">Rincian Setoran Harian - Bulan {months[filterBulan]} {year}</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-t text-gray-600">
+                <th className="p-3 border-r text-center w-12">Tgl</th>
+                <th className="p-3 border-r">Status</th>
+                <th className="p-3 border-r bg-blue-50/30">Sabaq (Hafalan Baru)</th>
+                <th className="p-3 border-r bg-emerald-50/30">Sabqi (Ulangan Dekat)</th>
+                <th className="p-3 border-r bg-amber-50/30">Manzil (Ulangan Jauh)</th>
+                <th className="p-3 text-center">Nilai Rata-rata</th>
+              </tr>
+            </thead>
+            <tbody>
+              {calendarData.map(day => {
+                let nilaiTotal = 0; let n = 0;
+                if(day.sabaq) { nilaiTotal += day.sabaq.nilai; n++; }
+                if(day.sabqi) { nilaiTotal += day.sabqi.nilai; n++; }
+                if(day.manzil) { nilaiTotal += day.manzil.nilai; n++; }
+                const avgNilai = n > 0 ? Math.round(nilaiTotal / n) : '-';
+
+                let status = 'Belum Ada';
+                let statusColor = 'text-gray-400';
+                if(day.sabaq || day.sabqi || day.manzil) { status = 'Hadir'; statusColor = 'text-emerald-600 font-bold'; }
+                else if(day.absen) { status = day.absen.kehadiran; statusColor = 'text-rose-500 font-bold'; }
+
+                const renderCell = (data) => data ? (
+                  <div className="text-xs">
+                    <div className="font-semibold text-gray-800">Juz {data.juz}: {data.surat}</div>
+                    <div className="text-gray-500">Ayat {data.ayatMulai}-{data.ayatSelesai} ({data.baris} Brs)</div>
+                  </div>
+                ) : <span className="text-gray-300">-</span>;
+
+                return (
+                  <tr key={day.tgl} className="border-b hover:bg-gray-50">
+                    <td className="p-2 border-r text-center font-medium bg-gray-50">{day.tgl}</td>
+                    <td className={`p-2 border-r ${statusColor}`}>{status}</td>
+                    <td className="p-2 border-r bg-blue-50/10">{renderCell(day.sabaq)}</td>
+                    <td className="p-2 border-r bg-emerald-50/10">{renderCell(day.sabqi)}</td>
+                    <td className="p-2 border-r bg-amber-50/10">{renderCell(day.manzil)}</td>
+                    <td className="p-2 text-center font-bold text-gray-700">{avgNilai}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  );
+}
+
+function Pengaturan({ themeId, setThemeId, pesantrenName, setPesantrenName, theme }) {
+  const handleSave = (e) => {
+    e.preventDefault();
+    alert('Pengaturan berhasil disimpan!');
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+          <Settings style={{ color: theme.primary }} /> Pengaturan Aplikasi
+        </h2>
+        
+        <form onSubmit={handleSave} className="space-y-8">
+          {/* Identitas */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Identitas Pesantren</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Pesantren</label>
+                <input 
+                  type="text" 
+                  value={pesantrenName}
+                  onChange={e => setPesantrenName(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-xl focus:outline-none focus:ring-2"
+                  style={{ focusRing: theme.primary }}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Logo Pesantren (Kosongkan untuk default teks)</label>
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-xl bg-gray-100 border-2 border-dashed flex items-center justify-center text-gray-400">
+                    Img
+                  </div>
+                  <input type="file" className="text-sm text-gray-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tema */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Pilih Tema Warna Utama</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {THEMES.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setThemeId(t.id)}
+                  className={`p-4 rounded-xl border-2 text-left transition-all ${themeId === t.id ? 'shadow-md scale-105' : 'hover:bg-gray-50'}`}
+                  style={{ borderColor: themeId === t.id ? t.primary : '#e5e7eb' }}
+                >
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-6 h-6 rounded-full" style={{ backgroundColor: t.primary }}></div>
+                    <div className="w-4 h-4 rounded-full opacity-60" style={{ backgroundColor: t.secondary }}></div>
+                  </div>
+                  <div className="font-semibold text-sm text-gray-800">{t.name}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-6 border-t flex justify-end">
+            <button 
+              type="submit" 
+              className="px-8 py-3 text-white rounded-xl font-bold shadow-lg hover:opacity-90 transition transform hover:-translate-y-1"
+              style={{ backgroundColor: theme.primary }}
+            >
+              Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
